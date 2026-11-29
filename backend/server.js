@@ -5,6 +5,13 @@ const db = require('./database');
 const app = express();
 app.use(express.json());
 
+// Health check - sprawdzanie stanu API.
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'UP'
+  });
+});
+
 // Pozwalamy frontendowi komunikować się z API.
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', 'http://localhost:5173');
