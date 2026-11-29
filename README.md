@@ -130,6 +130,44 @@ Tabela `sale` ma kolumny: `id` (klucz główny), `nazwa`, `budynek`, `pietro`, `
 
 Frontend sprawdza wymagane pola oraz poprawność piętra i pojemności. Backend niezależnie weryfikuje przesłane dane i zwraca status 400 dla niepoprawnych żądań. Interfejs wyświetla stan ładowania, komunikaty powodzenia oraz błędy połączenia lub zapisu.
 
+## Monitoring i FinOps
+
+### Monitoring aplikacji
+
+Backend aplikacji SalaGo został wyposażony w podstawowe mechanizmy monitorowania działania API.
+
+Dostępne są następujące informacje:
+- liczba obsłużonych żądań HTTP,
+- czas odpowiedzi API,
+- wykorzystanie procesora CPU przez proces backendu,
+- zużycie pamięci RAM przez proces backendu.
+
+Dane pomiarowe są udostępniane przez endpoint:
+
+`https://salago-backend.onrender.com/api/metrics`
+
+Backend generuje również logi zawierające metodę HTTP, ścieżkę żądania, kod odpowiedzi oraz czas obsługi. Logi można przeglądać w konsoli Render, w zakładce **Logs**.
+
+Na podstawie zebranych pomiarów przygotowano dashboard zawierający wykresy wykorzystania CPU, pamięci RAM, czasu odpowiedzi API oraz liczby zapytań HTTP.
+
+Pomiary CPU i RAM dotyczą procesu Node.js, a nie całego środowiska hostingowego.
+
+### FinOps i kontrola kosztów
+
+W ramach kontroli kosztów infrastruktury chmurowej skonfigurowano budżet w Microsoft Azure.
+
+Utworzony budżet:
+- Nazwa: `SALAGO-Monthly-Budget`
+- Miesięczny limit: 10 USD
+- Próg ostrzegawczy 50%: 5 USD
+- Próg ostrzegawczy 80%: 8 USD
+- Próg ostrzegawczy 100%: 10 USD
+- Powiadomienia: wiadomości e-mail po przekroczeniu skonfigurowanych progów.
+
+Budżet umożliwia kontrolowanie wydatków i otrzymywanie informacji o zbliżaniu się do ustalonego limitu.
+
+Dodatkowo wykorzystanie zasobów backendu jest analizowane na podstawie pomiarów CPU, RAM i czasu odpowiedzi API. Pozwala to oceniać obciążenie aplikacji i lepiej planować wykorzystanie zasobów.
+
 ## Sprawdzenie działania
 
 1. Uruchom backend i frontend.
