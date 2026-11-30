@@ -17,3 +17,5 @@ backend/*.db-shm
 
 # Lokalne kopie zapasowe
 backend/*.backup.js
+frontend/playwright-report/
+frontend/test-results/
