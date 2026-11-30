@@ -197,3 +197,70 @@ Dodatkowo wykorzystanie zasobów backendu jest analizowane na podstawie pomiaró
 Zmiany należy przygotowywać na osobnych gałęziach, poddawać przeglądowi w Pull Request i dopiero potem scalać do `main`.
 
 Projekt realizowany w ramach zajęć na WSB Merito Wrocław.
+
+## Testy automatyczne (Blok 11)
+
+Projekt ma dwa poziomy testów automatycznych:
+
+| Poziom | Narzędzie | Plik | Co sprawdza |
+|---|---|---|---|
+| Integracyjne (API) | Jest + Supertest | `backend/tests/api.test.js` | statusy HTTP, nagłówki, strukturę JSON endpointów `/health` i `/api/sale` |
+| End-to-End (UI) | Playwright | `frontend/tests/e2e.spec.js` | dodanie sali przez formularz i jej pojawienie się w tabeli |
+
+### Uruchomienie lokalne
+
+Wymagany Node.js 22. Backend i frontend uruchamiasz w dwóch osobnych terminalach.
+
+**1. Backend i testy API**
+
+```
+cd backend
+npm install --ignore-scripts
+npm start
+```
+
+Flaga `--ignore-scripts` jest potrzebna, bo bez niej npm na Windows próbuje kompilować bibliotekę `better-sqlite3` (błąd `gyp ERR! find VS`). Biblioteka ma gotowe binaria, więc kompilacja nie jest potrzebna.
+
+W drugim terminalu:
+
+```
+cd backend
+npm run test:api
+```
+
+Testy domyślnie łączą się z `http://localhost:3000`. Inny adres (np. produkcyjny) podajesz w zmiennej `LIVE_APP_URL`:
+
+```
+set LIVE_APP_URL=https://adres-api-w-chmurze   (Windows cmd)
+npm run test:api
+```
+
+**2. Frontend i test E2E**
+
+W `frontend/.env.local` ustaw `VITE_USE_MOCK=false` i `VITE_API_BASE_URL=http://localhost:3000/api`, a potem:
+
+```
+cd frontend
+npm install
+npx playwright install chromium
+npm run dev
+```
+
+W kolejnym terminalu:
+
+```
+cd frontend
+npm run test:e2e
+npx playwright show-report
+```
+
+Frontend musi działać na porcie **5173**. Tylko z tego adresu backend przyjmuje zapytania (CORS).
+
+### Wyniki w CI/CD
+
+Testy uruchamia job **„Testy integracyjne i E2E (post-deploy)”** w `.github/workflows/ci.yml`, automatycznie po jobie `deploy`, w trybie headless.
+
+- **Zielony job**: wszystkie testy API i E2E przeszły.
+- **Czerwony job**: rozwiń krok, który się nie powiódł. Lista testów pokaże, która asercja zawiodła.
+- Artefakt **`playwright-report`** (zawsze): pobierz zip z podsumowania przebiegu, rozpakuj i otwórz komendą `npx playwright show-report <folder>`.
+- Artefakt **`playwright-test-results`** (tylko przy błędzie): zrzuty ekranu `.png`, nagrania `.webm`, ślady `trace.zip` (podgląd: `npx playwright show-trace trace.zip`) oraz logi backendu i frontendu.
