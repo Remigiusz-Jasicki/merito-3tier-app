@@ -1,14 +1,32 @@
 # SalaGo
 
+[![CI/CD](https://github.com/Remigiusz-Jasicki/merito-3tier-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Remigiusz-Jasicki/merito-3tier-app/actions/workflows/ci.yml)
+
+**Live URL (Backend API):** https://salago-backend.onrender.com (oraz endpoint metryk: `https://salago-backend.onrender.com/api/metrics`)
+
 SalaGo to aplikacja edukacyjna do przeglądania i zarządzania salami uczelnianymi. W aktualnej wersji użytkownik może wyświetlać listę sal, filtrować ją według dostępności i minimalnej pojemności oraz dodawać, edytować i usuwać sale. Aplikacja nie obsługuje jeszcze rezerwacji terminów, logowania ani powiadomień.
 
 ## Aktualny stan projektu
 
-- Frontend: React i Vite.
-- Backend: Node.js i Express, REST API.
-- Baza danych: lokalna SQLite (`backend/salago.db`).
-- Integracja: HTTP JSON pomiędzy frontendem a backendem, zapytania SQL do SQLite.
-- Środowisko: lokalne. Integracja z Azure SQL Database i automatyczne wdrożenie nie zostały jeszcze wykonane.
+- **Frontend:** React i Vite (obsługa listy sal, filtrowania po dostępności i minimalnej pojemności oraz operacji CRUD).
+- **Backend:** Node.js i Express, REST API z walidacją danych, endpointem `/health` oraz endpointem metryk `/api/metrics`.
+- **Baza danych:** lokalna SQLite (`backend/salago.db`) wykorzystywana przy uruchomieniu lokalnym oraz w testach.
+- **Wdrożenie i CI/CD:** backend działa w chmurze pod adresem `https://salago-backend.onrender.com`, a proces budowania, wdrożenia oraz testów automatycznych (API i E2E) jest realizowany w GitHub Actions (`.github/workflows/ci.yml`).
+- **Monitoring i FinOps:** zbierane są metryki wydajności procesu backendu i logi w Render, a koszty chmurowe są kontrolowane budżetem w Microsoft Azure (`SALAGO-Monthly-Budget`, limit 10 USD, progi 50% / 80% / 100%).
+- **Zakres planowany:** pełna migracja bazy danych do Azure SQL Database oraz funkcje rezerwacji terminów, logowania i powiadomień pozostają w dalszych planach rozwoju.
+
+## Praca zespołowa
+
+| Osoba | Rola |
+|---|---|
+| Remigiusz Jasicki | PM / DevOps |
+| Bartosz Bowszys | Frontend |
+| Filip Sontowski | Backend |
+| Oliwier Hanc | DBA |
+
+Zmiany należy przygotowywać na osobnych gałęziach, poddawać przeglądowi w Pull Request i dopiero potem scalać do `main`.
+
+Projekt realizowany w ramach zajęć na WSB Merito Wrocław.
 
 ## Architektura
 
@@ -81,15 +99,21 @@ Wynikiem jest folder `frontend/dist/`.
 
 ## REST API
 
-Adres bazowy: `http://localhost:3000/api`.
+Adres bazowy lokalnie: `http://localhost:3000/api` (oraz produkcyjnie: `https://salago-backend.onrender.com`).
 
-| Metoda | Endpoint | Opis | Sukces | Typowe błędy |
-|---|---|---|---|---|
-| GET | `/sale` | Pobranie listy sal | 200 | — |
-| GET | `/sale/:id` | Pobranie wskazanej sali | 200 | 404 |
-| POST | `/sale` | Utworzenie sali | 201 | 400 |
-| PUT | `/sale/:id` | Pełna aktualizacja sali | 200 | 400, 404 |
-| DELETE | `/sale/:id` | Usunięcie sali | 204 (bez treści) | 404 |
+**Autoryzacja i dostęp:** W obecnej wersji edukacyjnej API nie wymaga logowania ani tokenów uwierzytelniających (endpointy są publicznie dostępne). W trybie lokalnym ruch z przeglądarki jest ograniczony przez politykę CORS do frontendu działającego na porcie `5173`.
+
+**Parametry i nagłówki HTTP:** Żądania wysyłające lub aktualizujące dane (`POST`, `PUT`) powinny zawierać nagłówek `Content-Type: application/json` oraz komplet poprawnych pól obiektu sali w ciele żądania (JSON). Endpointy operujące na konkretnym rekordzie (`/sale/:id`) wymagają parametru ścieżki `:id` (identyfikatora sali).
+
+| Metoda | Endpoint | Opis | Parametry / nagłówki | Autoryzacja | Sukces | Typowe błędy |
+|---|---|---|---|---|---|---|
+| GET | `/health` | Sprawdzenie stanu działania backendu | Brak | Brak (publiczny) | 200 OK | — |
+| GET | `/api/metrics` | Metryki procesu backendu (żądania, czas odpowiedzi, CPU, RAM) | Brak | Brak (publiczny) | 200 OK | — |
+| GET | `/sale` | Pobranie listy sal | Opcjonalne parametry zapytania (filtry) | Brak (publiczny) | 200 OK | — |
+| GET | `/sale/:id` | Pobranie wskazanej sali | Parametr ścieżki `:id` | Brak (publiczny) | 200 OK | 404 Not Found |
+| POST | `/sale` | Utworzenie sali | Nagłówek `Content-Type: application/json`, body JSON | Brak (publiczny) | 201 Created | 400 Bad Request |
+| PUT | `/sale/:id` | Pełna aktualizacja sali | Parametr ścieżki `:id`, nagłówek `Content-Type: application/json`, body JSON | Brak (publiczny) | 200 OK | 400 Bad Request, 404 Not Found |
+| DELETE | `/sale/:id` | Usunięcie sali | Parametr ścieżki `:id` | Brak (publiczny) | 204 No Content (bez treści) | 404 Not Found |
 
 Przykładowe żądanie `POST /api/sale`:
 
@@ -177,26 +201,6 @@ Dodatkowo wykorzystanie zasobów backendu jest analizowane na podstawie pomiaró
 6. Usuń testową salę i sprawdź odświeżoną listę.
 7. Zatrzymaj backend i odśwież frontend — powinien pojawić się komunikat błędu połączenia.
 8. Uruchom `npm.cmd run build` w folderze frontend.
-
-## Ograniczenia i dalsze prace
-
-- SQLite jest bazą lokalną i nie dowodzi integracji z Azure SQL Database wymaganej docelowo w projekcie chmurowym.
-- Przed wdrożeniem do Azure trzeba przygotować bazę Azure SQL, połączenie backendu z nią oraz konfigurację sieci i sekretów.
-- Obecna wersja nie realizuje rezerwacji sal, powiadomień ani logowania Microsoft 365.
-- Build frontendu został przetestowany lokalnie; automatyczny pipeline CI/CD i wdrożenie chmurowe wymagają osobnej konfiguracji.
-
-## Praca zespołowa
-
-| Osoba | Rola |
-|---|---|
-| Remigiusz Jasicki | PM / DevOps |
-| Bartosz Bowszys | Frontend |
-| Filip Sontowski | Backend |
-| Oliwier Hanc | DBA |
-
-Zmiany należy przygotowywać na osobnych gałęziach, poddawać przeglądowi w Pull Request i dopiero potem scalać do `main`.
-
-Projekt realizowany w ramach zajęć na WSB Merito Wrocław.
 
 ## Testy automatyczne (Blok 11)
 
