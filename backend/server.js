@@ -1,4 +1,4 @@
-
+const path = require('path');
 const express = require('express');
 const db = require('./database');
 
@@ -266,6 +266,17 @@ app.delete('/api/sale/:id', (req, res) => {
   }
 
   res.status(204).send();
+});
+
+// =====================================
+// FRONTEND STATYCZNY (PRODUKCJA)
+// =====================================
+
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendDistPath));
+
+app.get(/^(?!\/(api|health)).*/, (req, res) => {
+  res.sendFile(path.join(frontendDistPath, 'index.html'));
 });
 
 // =====================================
