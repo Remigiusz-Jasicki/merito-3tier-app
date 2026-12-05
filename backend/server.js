@@ -269,6 +269,18 @@ app.delete('/api/sale/:id', (req, res) => {
 });
 
 // =====================================
+// FRONTEND STATYCZNY (PRODUKCJA)
+// =====================================
+
+const path = require('path');
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendDistPath));
+
+app.get(/^(?!\/(api|health)).*/, (req, res) => {
+  res.sendFile(path.join(frontendDistPath, 'index.html'));
+});
+
+// =====================================
 // URUCHOMIENIE SERWERA
 // =====================================
 
